@@ -1,1 +1,113 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#1f2937">
+
+    <meta name="description"
+          content="ThreadStock Mini - Texcore V1 Product Management">
+
+    <title>ThreadStock Mini</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link rel="manifest" href="manifest.json">
+</head>
+
+<body>
+
+    <main class="app-container">
+
+        <header class="app-header">
+
+            <h1>ThreadStock Mini</h1>
+
+            <p>Texcore V1 - Product Management</p>
+
+        </header>
+
+        <section class="product-section">
+
+            <h2>Add Product</h2>
+
+            <form id="productForm">
+
+                <label for="productName">
+                    Product Name
+                </label>
+
+                <input
+                    type="text"
+                    id="productName"
+                    name="productName"
+                    placeholder="Enter Product Name"
+                    maxlength="100"
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit">
+                    Save Product
+                </button>
+
+            </form>
+
+            <div
+                id="message"
+                class="message"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></div>
+
+        </section>
+
+        <section class="product-section">
+
+            <div class="list-header">
+
+                <h2>Product List</h2>
+
+                <span>
+                    Total:
+                    <strong id="productCount">0</strong>
+                </span>
+
+            </div>
+
+            <div id="productList">
+
+                <p class="empty-message">
+                    Loading Products...
+                </p>
+
+            </div>
+
+        </section>
+
+        <footer class="app-footer">
+
+            <p>ThreadStock Mini | Version 1.0</p>
+
+            <p>Texcore</p>
+
+        </footer>
+
+    </main>
+
+    <!-- Database must load before application logic -->
+
+    <script src="database.js"></script>
+
+    <script src="app.js"></script>
+
+</body>
+
+</html>
