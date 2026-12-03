@@ -11,7 +11,7 @@
  * - Network-first for page navigation
  */
 
-const CACHE_NAME = "threadstock-mini-v1";
+const CACHE_NAME = "threadstock-mini-v2";
 
 const APP_FILES = [
     "./",
