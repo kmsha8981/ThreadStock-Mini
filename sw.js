@@ -4,7 +4,11 @@
  * ThreadStock Mini
  * Service Worker
  *
- * Offline Application Support
+ * Purpose:
+ * - Cache application files
+ * - Offline application access
+ * - Cache-first for application files
+ * - Network-first for page navigation
  */
 
 const CACHE_NAME = "threadstock-mini-v1";
@@ -15,15 +19,15 @@ const APP_FILES = [
     "./style.css",
     "./app.js",
     "./database.js",
-    "./manifest.json"
+    "./manifest.json",
+    "./sw.js"
 ];
 
-/**
- * Install Service Worker
- * Cache the application files
+/*
+ * Install Event
+ * Save application files in Cache
  */
 self.addEventListener("install", (event) => {
-
     event.waitUntil(
         caches.open(CACHE_NAME)
             .then((cache) => {
@@ -33,126 +37,78 @@ self.addEventListener("install", (event) => {
                 return self.skipWaiting();
             })
     );
-
 });
 
-/**
- * Activate Service Worker
+/*
+ * Activate Event
  * Remove old application caches
  */
 self.addEventListener("activate", (event) => {
-
     event.waitUntil(
         caches.keys()
             .then((cacheNames) => {
-
-                const oldCaches = cacheNames.filter((name) => {
-                    return (
-                        name.startsWith("threadstock-mini-") &&
-                        name !== CACHE_NAME
-                    );
-                });
-
                 return Promise.all(
-                    oldCaches.map((name) => caches.delete(name))
+                    cacheNames.map((cacheName) => {
+                        if (cacheName !== CACHE_NAME) {
+                            return caches.delete(cacheName);
+                        }
+                    })
                 );
-
             })
             .then(() => {
                 return self.clients.claim();
             })
     );
-
 });
 
-/**
- * Handle network requests
+/*
+ * Fetch Event
+ * Application files: Cache first
+ * Page navigation: Network first
  */
 self.addEventListener("fetch", (event) => {
 
-    const request = event.request;
-
-    // Only handle GET requests
-    if (request.method !== "GET") {
+    if (event.request.method !== "GET") {
         return;
     }
 
-    // Only handle same-origin requests
-    const requestURL = new URL(request.url);
+    const requestURL = new URL(event.request.url);
 
     if (requestURL.origin !== self.location.origin) {
         return;
     }
 
-    // Navigation: Network first, cache fallback
-    if (request.mode === "navigate") {
-
+    if (event.request.mode === "navigate") {
         event.respondWith(
-            fetch(request)
+            fetch(event.request)
                 .then((response) => {
-
-                    if (response.ok) {
-                        const copy = response.clone();
+                    if (response && response.ok) {
+                        const responseCopy = response.clone();
 
                         caches.open(CACHE_NAME)
                             .then((cache) => {
-                                cache.put("./index.html", copy);
+                                cache.put("./index.html", responseCopy);
                             });
                     }
 
                     return response;
-
                 })
-                .catch(async () => {
-
-                    const cachedPage = await caches.match("./index.html");
-
-                    if (cachedPage) {
-                        return cachedPage;
-                    }
-
-                    return new Response(
-                        "Offline: Application page is unavailable.",
-                        {
-                            status: 503,
-                            headers: {
-                                "Content-Type": "text/plain; charset=utf-8"
-                            }
-                        }
-                    );
-
+                .catch(() => {
+                    return caches.match("./index.html");
                 })
         );
 
         return;
     }
 
-    // Static files: Cache first, network fallback
     event.respondWith(
-        caches.match(request)
+        caches.match(event.request)
             .then((cachedResponse) => {
-
                 if (cachedResponse) {
                     return cachedResponse;
                 }
 
-                return fetch(request)
-                    .then((response) => {
-
-                        if (response.ok) {
-                            const copy = response.clone();
-
-                            caches.open(CACHE_NAME)
-                                .then((cache) => {
-                                    cache.put(request, copy);
-                                });
-                        }
-
-                        return response;
-
-                    });
-
+                return fetch(event.request);
             })
     );
-
 });
