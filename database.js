@@ -14,8 +14,8 @@ const STORE_NAME = "products";
 
 let dbPromise = null;
 
-/**
- * Open or create IndexedDB database
+/*
+ * Open IndexedDB
  */
 function openDatabase() {
     if (!("indexedDB" in window)) {
@@ -54,6 +54,7 @@ function openDatabase() {
 
         request.onerror = () => {
             dbPromise = null;
+
             reject(
                 new Error(
                     "Database തുറക്കാൻ കഴിഞ്ഞില്ല: " +
@@ -64,7 +65,7 @@ function openDatabase() {
 
         request.onblocked = () => {
             console.warn(
-                "Database update മറ്റൊരു തുറന്ന Browser connection കാരണം തടസ്സപ്പെട്ടു."
+                "മറ്റൊരു തുറന്ന Browser connection കാരണം Database update തടസ്സപ്പെട്ടു."
             );
         };
     });
@@ -72,9 +73,10 @@ function openDatabase() {
     return dbPromise;
 }
 
-/**
- * Add a new product
- * Product Name itself is the unique SKU
+/*
+ * Add Product
+ * Product Name itself is the SKU
+ * Duplicate names are prevented
  */
 async function addProduct(productName) {
     const name = String(productName ?? "").trim();
@@ -126,8 +128,8 @@ async function addProduct(productName) {
     });
 }
 
-/**
- * Get all saved products
+/*
+ * Get All Products
  */
 async function getAllProducts() {
     const db = await openDatabase();
@@ -166,8 +168,8 @@ async function getAllProducts() {
     });
 }
 
-/**
- * Convert database errors into readable messages
+/*
+ * Database Error Messages
  */
 function getDatabaseError(error) {
     if (!error) {
