@@ -100,14 +100,36 @@
 
         </footer>
 
-    </main>
+    </main
 
     <!-- Database must load before application logic -->
 
-    <script src="database.js"></script>
+    
+<script src="database.js"></script>
+<script src="app.js"></script>
 
-    <script src="app.js"></script>
+<!-- Register Service Worker for Offline Support -->
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker
+            .register("./sw.js")
+            .then((registration) => {
+                console.log(
+                    "ThreadStock Service Worker Registered:",
+                    registration.scope
+                );
+            })
+            .catch((error) => {
+                console.error(
+                    "Service Worker Registration Failed:",
+                    error
+                );
+            });
+    });
+}
+</script>
 
 </body>
-
 </html>
+
