@@ -1,0 +1,10 @@
+{
+  "name": "ThreadStock Mini",
+  "short_name": "ThreadStock",
+  "description": "Texcore V1 Product Management",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f2937"
+}
