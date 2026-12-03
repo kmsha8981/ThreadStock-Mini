@@ -20,9 +20,10 @@ const APP_FILES = [
     "./app.js",
     "./database.js",
     "./manifest.json",
-    "./sw.js"
+    "./sw.js",
+    "./icon-192.png",
+    "./icon-512.png"
 ];
-
 /*
  * Install Event
  * Save application files in Cache
