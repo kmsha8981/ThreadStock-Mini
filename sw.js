@@ -50,9 +50,15 @@ self.addEventListener("activate", (event) => {
             .then((cacheNames) => {
                 return Promise.all(
                     cacheNames.map((cacheName) => {
-                        if (cacheName !== CACHE_NAME) {
+                        // Delete only older caches created by ThreadStock Mini.
+                        // Keep caches belonging to other apps on the same origin.
+                        if (
+                            cacheName.startsWith("threadstock-mini-") &&
+                            cacheName !== CACHE_NAME
+                        ) {
                             return caches.delete(cacheName);
                         }
+                        return Promise.resolve(false);
                     })
                 );
             })
