@@ -10,11 +10,13 @@ Offline-first Product Management and Barcode Sale Test PWA.
 - `manifest.json` - PWA manifest
 - `sw.js` - Offline application cache
 
-## Test Build 1.1 features
+## Test Build 1.2 features
 - Product Name remains the SKU.
 - Optional unique Barcode Number per product.
 - Product Name and Barcode duplicate prevention.
-- Front-camera scanning for Code 128 using the browser BarcodeDetector API.
+- Front-camera scanning using the ZXing JavaScript decoder (Code 128 and common retail barcode formats).
+- The ZXing library is fetched from jsDelivr on the first online load and cached by the Service Worker for later offline use. Keep Internet on during the first update so the library can be cached.
+- If ZXing cannot load, the app still requests camera permission; it uses the browser BarcodeDetector when available, otherwise manual Barcode entry remains available.
 - Manual Barcode entry as a fallback if the browser does not support BarcodeDetector.
 - Product lookup by Barcode.
 - Sale Amount entry and local sale-test history.
@@ -27,7 +29,7 @@ IndexedDB database version is upgraded from 1 to 2. Existing `products` records 
 - Open the application through its HTTPS GitHub Pages URL.
 - Allow Camera permission in Chrome.
 - The scanner requests the front camera (`facingMode: user`).
-- Camera scanning requires browser support for `BarcodeDetector` and `code_128` format. If unavailable, use the Barcode input and Find button for the sale workflow. This fallback does not perform camera scanning.
+- Camera scanning requires HTTPS and Chrome camera permission. The first online load must successfully fetch and cache the ZXing library for offline scanning. If the library is unavailable and the browser has no supported native detector, use manual Barcode entry and Find.
 
 ## Important scope limits
 - Sale entries are test records only.

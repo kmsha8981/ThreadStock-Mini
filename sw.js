@@ -1,5 +1,6 @@
-/* ThreadStock Mini Service Worker - Test Build 1.1 */
-const CACHE_NAME = 'threadstock-mini-v3';
+/* ThreadStock Mini Service Worker - Test Build 1.2 */
+const CACHE_NAME = 'threadstock-mini-v4';
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 const APP_FILES = [
     './', './index.html', './style.css', './app.js', './database.js',
     './manifest.json', './sw.js', './icon-192.png', './icon-512.png'
@@ -8,7 +9,14 @@ const APP_FILES = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(APP_FILES))
+            .then(async (cache) => {
+                await cache.addAll(APP_FILES);
+                // Cache the ZXing decoder for offline scanning after the first
+                // successful online installation. Failure must not block the app.
+                try { await cache.add(ZXING_URL); } catch (error) {
+                    console.warn('ZXing library could not be cached yet:', error);
+                }
+            })
             .then(() => self.skipWaiting())
     );
 });
@@ -25,6 +33,18 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
+    if (event.request.url === ZXING_URL) {
+        event.respondWith(
+            caches.match(ZXING_URL).then((cached) => cached || fetch(event.request).then((response) => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(ZXING_URL, copy));
+                }
+                return response;
+            }))
+        );
+        return;
+    }
     if (url.origin !== self.location.origin) return;
 
     if (event.request.mode === 'navigate') {

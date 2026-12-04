@@ -27,6 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentMatchedProduct = null;
     let cameraStream = null;
     let barcodeDetector = null;
+    let zxingReader = null;
+    let scannerControls = null;
     let scanFrameId = null;
     let scanInProgress = false;
     let lastDetectedCode = '';
@@ -189,36 +191,74 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (!navigator.mediaDevices?.getUserMedia) {
-            showMessage(saleMessage, 'ഈ Browser-ൽ Camera Access ലഭ്യമല്ല.', 'error');
+            showMessage(saleMessage, 'ഈ Browser-ൽ Camera Access ലഭ്യമല്ല. Chrome Camera Permission പരിശോധിക്കുക.', 'error');
             return;
         }
-        if (!('BarcodeDetector' in window)) {
-            showMessage(saleMessage, 'ഈ Chrome പതിപ്പിൽ Native Barcode Scanner ലഭ്യമല്ല. Barcode Number താഴെ നൽകി Find ഉപയോഗിച്ച് Sale Test തുടരാം.', 'error');
-            return;
-        }
+
+        // Show the camera area immediately. Permission is requested before checking
+        // which barcode decoder is available, fixing the previous no-permission issue.
+        scannerPanel.hidden = false;
+        startScannerButton.disabled = true;
+        stopScannerButton.disabled = false;
+        scannerStatus.textContent = 'Front Camera Permission ആവശ്യപ്പെടുന്നു...';
+
         try {
-            const supported = await BarcodeDetector.getSupportedFormats();
-            if (!supported.includes('code_128')) {
-                showMessage(saleMessage, 'ഈ Browser Code 128 Barcode വായിക്കുന്നതിനെ പിന്തുണയ്ക്കുന്നില്ല. Barcode Number കൈയോടെ നൽകി Find ഉപയോഗിക്കുക.', 'error');
+            if (window.ZXing && typeof window.ZXing.BrowserMultiFormatReader === 'function') {
+                // ZXing reads Code 128 and common retail barcode formats without
+                // relying on the browser's experimental BarcodeDetector API.
+                zxingReader = new ZXing.BrowserMultiFormatReader();
+                scannerStatus.textContent = 'Front Camera തുറക്കുന്നു. Permission ചോദിച്ചാൽ Allow അമർത്തുക.';
+                await zxingReader.decodeFromConstraints(
+                    { audio: false, video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+                    scannerVideo,
+                    (result, error, controls) => {
+                        if (controls) scannerControls = controls;
+                        if (result) {
+                            const code = result.getText();
+                            if (code) {
+                                scannerStatus.textContent = 'Barcode കണ്ടെത്തി: ' + code;
+                                scannedBarcodeInput.value = code;
+                                stopScanner();
+                                findProductForBarcode(code);
+                            }
+                        }
+                    }
+                );
+                scannerStatus.textContent = 'Front Camera പ്രവർത്തിക്കുന്നു. Barcode ക്യാമറയ്ക്ക് മുന്നിൽ കാണിക്കുക.';
                 return;
             }
-            barcodeDetector = new BarcodeDetector({ formats: ['code_128'] });
+
+            // Fallback: still request and open the camera first. If the browser has
+            // its native detector, use it; otherwise keep manual barcode entry available.
             cameraStream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
-                video: { facingMode: { exact: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
             });
             scannerVideo.srcObject = cameraStream;
-            scannerPanel.hidden = false;
-            startScannerButton.disabled = true;
-            stopScannerButton.disabled = false;
-            scannerStatus.textContent = 'Front Camera പ്രവർത്തിക്കുന്നു. Barcode ക്യാമറയ്ക്ക് മുന്നിൽ കാണിക്കുക.';
             await scannerVideo.play();
-            scanFrameId = requestAnimationFrame(scanBarcodeFrame);
+
+            if ('BarcodeDetector' in window) {
+                let formats = [];
+                try { formats = await BarcodeDetector.getSupportedFormats(); } catch (_) {}
+                const usable = formats.filter((format) => ['code_128', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_39', 'itf'].includes(format));
+                if (usable.length) {
+                    barcodeDetector = new BarcodeDetector({ formats: usable });
+                    scannerStatus.textContent = 'Front Camera പ്രവർത്തിക്കുന്നു. Barcode കാണിക്കുക.';
+                    scanFrameId = requestAnimationFrame(scanBarcodeFrame);
+                    return;
+                }
+            }
+            scannerStatus.textContent = 'Camera തുറന്നു. ഈ Browser-ൽ Barcode decoder ലഭ്യമല്ല; Barcode Number കൈയോടെ നൽകി Find ഉപയോഗിക്കാം.';
         } catch (error) {
             stopScanner();
             let message = 'Camera തുറക്കാൻ കഴിഞ്ഞില്ല: ' + (error.message || 'Unknown error');
-            if (error.name === 'NotAllowedError') message = 'Camera Permission അനുവദിക്കുക. Chrome Site Settings-ൽ Camera Allow ചെയ്യുക.';
-            if (error.name === 'NotFoundError') message = 'Front Camera കണ്ടെത്താനായില്ല.';
+            if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+                message = 'Camera Permission അനുവദിക്കുക. Chrome Site Settings → Camera → Allow തിരഞ്ഞെടുക്കുക.';
+            } else if (error.name === 'NotFoundError' || error.name === 'OverconstrainedError') {
+                message = 'Front Camera കണ്ടെത്താനായില്ല. Tablet-ൽ Camera ലഭ്യമാണെന്ന് പരിശോധിക്കുക.';
+            } else if (error.name === 'NotReadableError') {
+                message = 'Camera മറ്റൊരു App ഉപയോഗിക്കുന്നുണ്ടാകാം. Camera App അടച്ച് വീണ്ടും ശ്രമിക്കുക.';
+            }
             showMessage(saleMessage, message, 'error');
         }
     }
@@ -234,10 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const detections = await barcodeDetector.detect(scannerVideo);
                 if (detections.length) {
                     const code = detections[0].rawValue;
-                    const now = Date.now();
-                    if (code && (code !== lastDetectedCode || now - lastDetectedAt > 2500)) {
-                        lastDetectedCode = code;
-                        lastDetectedAt = now;
+                    if (code) {
                         scannedBarcodeInput.value = code;
                         scannerStatus.textContent = 'Barcode കണ്ടെത്തി: ' + code;
                         stopScanner();
@@ -257,6 +294,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function stopScanner() {
         if (scanFrameId) cancelAnimationFrame(scanFrameId);
         scanFrameId = null;
+        if (scannerControls) {
+            try { scannerControls.stop(); } catch (_) {}
+            scannerControls = null;
+        }
+        if (zxingReader) {
+            try { zxingReader.reset(); } catch (_) {}
+            zxingReader = null;
+        }
         if (cameraStream) {
             cameraStream.getTracks().forEach((track) => track.stop());
             cameraStream = null;
