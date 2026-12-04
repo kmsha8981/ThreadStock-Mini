@@ -1,222 +1,53 @@
-
-/*
- * Texcore V1
- * ThreadStock Mini
- * Responsive Tablet Design
- */
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    padding: 20px;
-    font-family: Arial, Helvetica, sans-serif;
-    background: #f1f5f9;
-    color: #1e293b;
-}
-
-.app-container {
-    width: 100%;
-    max-width: 850px;
-    margin: 0 auto;
-}
-
-.app-header {
-    background: #1e293b;
-    color: #ffffff;
-    padding: 28px;
-    border-radius: 12px;
-    margin-bottom: 22px;
-}
-
-.app-header h1 {
-    margin: 0 0 8px;
-    font-size: 28px;
-}
-
-.app-header p {
-    margin: 0;
-    color: #cbd5e1;
-    font-size: 15px;
-}
-
-.product-section {
-    background: #ffffff;
-    padding: 24px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.product-section h2 {
-    margin: 0 0 20px;
-    font-size: 21px;
-}
-
-#productForm {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-#productForm label {
-    font-size: 15px;
-    font-weight: 600;
-}
-
-#productName {
-    width: 100%;
-    min-height: 52px;
-    padding: 12px 14px;
-    font-size: 17px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    outline: none;
-}
-
-#productName:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-#productForm button {
-    min-height: 52px;
-    padding: 12px;
-    background: #2563eb;
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    font-size: 17px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-#productForm button:hover {
-    background: #1d4ed8;
-}
-
-#productForm button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.message {
-    margin-top: 16px;
-    padding: 13px;
-    border-radius: 8px;
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-.message.success {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.message.error {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.message.info {
-    background: #dbeafe;
-    color: #1e40af;
-}
-
-[hidden] {
-    display: none !important;
-}
-
-.list-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-.list-header h2 {
-    margin: 0;
-}
-
-.list-header span {
-    font-size: 15px;
-    color: #475569;
-}
-
-#productList {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.product-item {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 15px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-}
-
-.product-number {
-    font-size: 12px;
-    color: #64748b;
-}
-
-.product-name {
-    font-size: 17px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.product-sku {
-    font-size: 13px;
-    color: #64748b;
-    overflow-wrap: anywhere;
-}
-
-.empty-message {
-    padding: 20px;
-    text-align: center;
-    color: #64748b;
-}
-
-.app-footer {
-    text-align: center;
-    padding: 15px;
-    color: #64748b;
-    font-size: 13px;
-}
-
-.app-footer p {
-    margin: 5px;
-}
-
-/* Mobile screen support */
-
-@media (max-width: 600px) {
-
-    body {
-        padding: 12px;
-    }
-
-    .app-header {
-        padding: 22px;
-    }
-
-    .app-header h1 {
-        font-size: 23px;
-    }
-
-    .product-section {
-        padding: 18px;
-    }
-
-    .list-header {
-        align-items: flex-start;
-    }
-}
+/* Texcore V1 - ThreadStock Mini responsive tablet-first styles */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; font-family: Arial, Helvetica, sans-serif; background: #f1f5f9; color: #1e293b; }
+.app-container { width: 100%; max-width: 900px; margin: 0 auto; }
+.app-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: #172554; color: #fff; padding: 28px; border-radius: 14px; margin-bottom: 22px; }
+.app-header h1 { margin: 0 0 8px; font-size: 29px; }
+.app-header p { margin: 0; color: #dbeafe; font-size: 15px; }
+.app-header .eyebrow { margin-bottom: 7px; color: #93c5fd; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+.version-label { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #64748b; border-radius: 20px; color: #e2e8f0; font-size: 12px; }
+.product-section { background: #fff; padding: 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.product-section h2 { margin: 0 0 12px; font-size: 21px; }
+.section-note { margin: 0 0 18px; color: #64748b; font-size: 14px; line-height: 1.5; }
+#productForm, #saleForm { display: flex; flex-direction: column; gap: 11px; }
+label { font-size: 14px; font-weight: 700; margin-top: 5px; }
+input { width: 100%; min-height: 50px; padding: 12px 14px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; background: #fff; color: #0f172a; }
+input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+button { min-height: 50px; padding: 12px 16px; background: #1d4ed8; color: #fff; border: 0; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; }
+button:hover { filter: brightness(.95); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.button-secondary { background: #0f766e; }
+.button-muted { background: #475569; }
+.field-help, .muted-text { color: #64748b; font-size: 13px; line-height: 1.5; }
+.field-help { margin: -3px 0 5px; }
+.message { margin-top: 15px; padding: 13px; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+.message.success { background: #dcfce7; color: #166534; }
+.message.error { background: #fee2e2; color: #991b1b; }
+.message.info { background: #dbeafe; color: #1e40af; }
+[hidden] { display: none !important; }
+.scanner-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.scanner-actions button { flex: 1 1 180px; }
+.scanner-panel { margin: 12px 0 18px; padding: 12px; background: #0f172a; border-radius: 10px; overflow: hidden; }
+#scannerVideo { display: block; width: 100%; max-height: 340px; object-fit: cover; background: #020617; border-radius: 7px; }
+.scanner-status { margin: 10px 2px 2px; color: #e2e8f0; font-size: 13px; text-align: center; }
+.inline-input-row { display: flex; gap: 9px; }
+.inline-input-row input { flex: 1; min-width: 0; }
+.inline-input-row button { flex: 0 0 100px; }
+.matched-product { display: flex; flex-direction: column; gap: 5px; padding: 14px; margin: 14px 0; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; }
+.matched-label { color: #047857; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.list-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+.list-header h2 { margin: 0; }
+.list-header span { color: #475569; font-size: 14px; }
+#productList, #saleList { display: flex; flex-direction: column; gap: 10px; }
+.product-item, .sale-item { display: flex; flex-direction: column; gap: 5px; padding: 15px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow-wrap: anywhere; }
+.product-number { color: #64748b; font-size: 12px; }
+.product-name { font-size: 16px; }
+.product-sku, .product-barcode, .sale-date { color: #64748b; font-size: 13px; }
+.sale-item { flex-direction: row; justify-content: space-between; align-items: center; gap: 12px; }
+.sale-details { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sale-amount { flex: 0 0 auto; color: #047857; font-size: 17px; }
+.empty-message { padding: 20px; text-align: center; color: #64748b; }
+.app-footer { text-align: center; padding: 15px; color: #64748b; font-size: 12px; }
+.app-footer p { margin: 5px; }
+@media (max-width: 600px) { body { padding: 12px; } .app-header { align-items: flex-start; flex-direction: column; padding: 22px; } .app-header h1 { font-size: 24px; } .product-section { padding: 18px; } .inline-input-row { flex-direction: column; } .inline-input-row button { flex-basis: auto; } .sale-item { align-items: flex-start; } }

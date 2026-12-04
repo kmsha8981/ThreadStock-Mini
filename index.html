@@ -1,135 +1,108 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <meta name="theme-color" content="#1f2937">
-
-    <meta name="description"
-          content="ThreadStock Mini - Texcore V1 Product Management">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#172554">
+    <meta name="description" content="ThreadStock Mini - Offline Product and Barcode Sale Test">
     <title>ThreadStock Mini</title>
-
     <link rel="stylesheet" href="style.css">
-
     <link rel="manifest" href="manifest.json">
 </head>
-
 <body>
-
     <main class="app-container">
-
         <header class="app-header">
-
-            <h1>ThreadStock Mini</h1>
-
-            <p>Texcore V1 - Product Management</p>
-
+            <div>
+                <p class="eyebrow">TEXCORE V1</p>
+                <h1>ThreadStock Mini</h1>
+                <p>Product Management & Barcode Sale Test</p>
+            </div>
+            <span class="version-label">Test Build 1.1</span>
         </header>
 
-        <section class="product-section">
-
-            <h2>Add Product</h2>
-
+        <section class="product-section" aria-labelledby="addProductHeading">
+            <h2 id="addProductHeading">Add Product</h2>
+            <p class="section-note">Product Name തന്നെയാണ് SKU. Barcode നൽകുന്നത് Optional ആണ്.</p>
             <form id="productForm">
+                <label for="productName">Product Name</label>
+                <input type="text" id="productName" name="productName" placeholder="Enter Product Name" maxlength="100" autocomplete="off" required>
 
-                <label for="productName">
-                    Product Name
-                </label>
+                <label for="productBarcode">Barcode Number (Optional)</label>
+                <input type="text" id="productBarcode" name="productBarcode" placeholder="Example: 123456" maxlength="80" inputmode="numeric" autocomplete="off">
+                <p class="field-help">ഒരു Barcode ഒരു Product-ന് മാത്രം നൽകാം.</p>
 
-                <input
-                    type="text"
-                    id="productName"
-                    name="productName"
-                    placeholder="Enter Product Name"
-                    maxlength="100"
-                    autocomplete="off"
-                    required
-                >
-
-                <button type="submit">
-                    Save Product
-                </button>
-
+                <button type="submit" id="saveProductButton">Save Product</button>
             </form>
-
-            <div
-                id="message"
-                class="message"
-                role="status"
-                aria-live="polite"
-                hidden
-            ></div>
-
+            <div id="message" class="message" role="status" aria-live="polite" hidden></div>
         </section>
 
-        <section class="product-section">
+        <section class="product-section" aria-labelledby="saleHeading">
+            <h2 id="saleHeading">Barcode Sale Test</h2>
+            <p class="section-note">Android Tablet Front Camera ഉപയോഗിച്ച് Code 128 Barcode Scan ചെയ്യുക.</p>
 
+            <div class="scanner-actions">
+                <button type="button" id="startScannerButton" class="button-secondary">Start Front Camera</button>
+                <button type="button" id="stopScannerButton" class="button-muted" disabled>Stop Camera</button>
+            </div>
+
+            <div id="scannerPanel" class="scanner-panel" hidden>
+                <video id="scannerVideo" autoplay muted playsinline></video>
+                <p id="scannerStatus" class="scanner-status" aria-live="polite">Camera starting...</p>
+            </div>
+
+            <label for="scannedBarcode">Scanned Barcode</label>
+            <div class="inline-input-row">
+                <input type="text" id="scannedBarcode" placeholder="Scan or enter barcode" autocomplete="off">
+                <button type="button" id="findProductButton" class="button-secondary">Find</button>
+            </div>
+
+            <div id="matchedProduct" class="matched-product" hidden>
+                <span class="matched-label">Matched Product</span>
+                <strong id="matchedProductName"></strong>
+                <span id="matchedProductSku" class="muted-text"></span>
+            </div>
+
+            <form id="saleForm">
+                <label for="saleAmount">Sale Amount (₹)</label>
+                <input type="number" id="saleAmount" name="saleAmount" placeholder="Enter sale amount" min="0.01" step="0.01" inputmode="decimal" required disabled>
+                <button type="submit" id="saveSaleButton" disabled>Save Sale</button>
+            </form>
+            <div id="saleMessage" class="message" role="status" aria-live="polite" hidden></div>
+            <p class="field-help">ഇത് Sale Entry Test മാത്രമാണ്. Stock കുറയ്ക്കുകയോ GST / Profit കണക്കാക്കുകയോ ചെയ്യുന്നില്ല.</p>
+        </section>
+
+        <section class="product-section" aria-labelledby="productListHeading">
             <div class="list-header">
-
-                <h2>Product List</h2>
-
-                <span>
-                    Total:
-                    <strong id="productCount">0</strong>
-                </span>
-
+                <h2 id="productListHeading">Product List</h2>
+                <span>Total: <strong id="productCount">0</strong></span>
             </div>
+            <div id="productList"><p class="empty-message">Loading Products...</p></div>
+        </section>
 
-            <div id="productList">
-
-                <p class="empty-message">
-                    Loading Products...
-                </p>
-
+        <section class="product-section" aria-labelledby="saleListHeading">
+            <div class="list-header">
+                <h2 id="saleListHeading">Recent Sale Tests</h2>
+                <span>Total: <strong id="saleCount">0</strong></span>
             </div>
-
+            <div id="saleList"><p class="empty-message">No Sale Entries Yet.</p></div>
         </section>
 
         <footer class="app-footer">
-
-            <p>ThreadStock Mini | Version 1.0</p>
-
-            <p>Texcore</p>
-
+            <p>ThreadStock Mini | Texcore V1 | Test Build 1.1</p>
+            <p>Offline-first Product & Barcode Sale Test</p>
         </footer>
-
     </main>
 
-    <!-- Database must load before application logic -->
-
-    
-<script src="database.js"></script>
-<script src="app.js"></script>
-
-<!-- Register Service Worker for Offline Support -->
-<script>
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker
-            .register("./sw.js")
-            .then((registration) => {
-                console.log(
-                    "ThreadStock Service Worker Registered:",
-                    registration.scope
-                );
-            })
-            .catch((error) => {
-                console.error(
-                    "Service Worker Registration Failed:",
-                    error
-                );
+    <script src="database.js"></script>
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((registration) => console.log('Service Worker ready:', registration.scope))
+                    .catch((error) => console.error('Service Worker registration failed:', error));
             });
-    });
-}
-</script>
-
+        }
+    </script>
 </body>
 </html>
-
