@@ -1,5 +1,5 @@
-/* ThreadStock Mini Service Worker - Test Build 1.2 */
-const CACHE_NAME = 'threadstock-mini-v6';
+/* ThreadStock Mini Service Worker - Test Build 1.3 */
+const CACHE_NAME = 'threadstock-mini-v7';
 const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 const APP_FILES = [
     './', './index.html', './style.css', './app.js', './database.js',
@@ -12,8 +12,6 @@ self.addEventListener('install', (event) => {
         caches.open(CACHE_NAME)
             .then(async (cache) => {
                 await cache.addAll(APP_FILES);
-                // Firebase SDKs are loaded from Google's CDN and require Internet.
-                // The app shell and IndexedDB remain available offline.
                 try { await cache.add(ZXING_URL); } catch (error) {
                     console.warn('ZXing library could not be cached yet:', error);
                 }
@@ -34,6 +32,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
+
     if (event.request.url === ZXING_URL) {
         event.respondWith(
             caches.match(ZXING_URL).then((cached) => cached || fetch(event.request).then((response) => {
@@ -46,6 +45,7 @@ self.addEventListener('fetch', (event) => {
         );
         return;
     }
+
     if (url.origin !== self.location.origin) return;
 
     if (event.request.mode === 'navigate') {
@@ -57,6 +57,21 @@ self.addEventListener('fetch', (event) => {
                 }
                 return response;
             }).catch(() => caches.match('./index.html'))
+        );
+        return;
+    }
+
+    // Always check the network first for app scripts/styles when online,
+    // so GitHub Pages updates are not hidden by an older cache entry.
+    if (["script", "style"].includes(event.request.destination)) {
+        event.respondWith(
+            fetch(event.request).then((response) => {
+                if (response && response.ok) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                }
+                return response;
+            }).catch(() => caches.match(event.request))
         );
         return;
     }
