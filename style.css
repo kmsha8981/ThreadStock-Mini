@@ -51,3 +51,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .app-footer { text-align: center; padding: 15px; color: #64748b; font-size: 12px; }
 .app-footer p { margin: 5px; }
 @media (max-width: 600px) { body { padding: 12px; } .app-header { align-items: flex-start; flex-direction: column; padding: 22px; } .app-header h1 { font-size: 24px; } .product-section { padding: 18px; } .inline-input-row { flex-direction: column; } .inline-input-row button { flex-basis: auto; } .sale-item { align-items: flex-start; } }
+
+
+/* Product-only backup and restore controls */
+.backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.backup-actions button { flex: 1 1 220px; }
+.backup-status.success { color: #166534; }
+.backup-status.error { color: #991b1b; }
