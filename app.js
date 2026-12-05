@@ -119,6 +119,127 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Product-only JSON backup. Restore merges records and never deletes or overwrites.
+    const exportBackupButton = document.getElementById('exportProductsBackupButton');
+    const restoreBackupButton = document.getElementById('restoreProductsBackupButton');
+    const restoreBackupFile = document.getElementById('restoreProductsBackupFile');
+    const backupStatus = document.getElementById('productBackupStatus');
+
+    function showBackupStatus(message, type = 'info') {
+        backupStatus.textContent = message;
+        backupStatus.className = 'field-help backup-status ' + type;
+    }
+
+    exportBackupButton.addEventListener('click', async () => {
+        exportBackupButton.disabled = true;
+        showBackupStatus('Products Backup തയ്യാറാക്കുന്നു...');
+        try {
+            const products = await getAllProducts();
+            const backup = {
+                app: 'ThreadStock Mini',
+                backupType: 'products-only',
+                schemaVersion: 1,
+                exportedAt: new Date().toISOString(),
+                productCount: products.length,
+                products: products.map((product) => ({
+                    productName: product.productName,
+                    ...(product.barcode ? { barcode: product.barcode } : {})
+                }))
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const date = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.download = 'ThreadStock_Products_Backup_' + date + '.json';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            showBackupStatus(products.length + ' Products Backup File ആയി Export ചെയ്തു. File Downloads-ൽ പരിശോധിച്ച് Google Drive-ലേക്ക് Upload ചെയ്യാം.', 'success');
+        } catch (error) {
+            showBackupStatus('Backup Export പരാജയപ്പെട്ടു: ' + error.message, 'error');
+        } finally {
+            exportBackupButton.disabled = false;
+        }
+    });
+
+    restoreBackupButton.addEventListener('click', () => restoreBackupFile.click());
+
+    restoreBackupFile.addEventListener('change', async () => {
+        const file = restoreBackupFile.files && restoreBackupFile.files[0];
+        if (!file) return;
+        restoreBackupButton.disabled = true;
+        showBackupStatus('Backup File പരിശോധിക്കുന്നു...');
+        try {
+            const text = await file.text();
+            const backup = JSON.parse(text);
+            if (!backup || backup.app !== 'ThreadStock Mini' ||
+                backup.backupType !== 'products-only' || backup.schemaVersion !== 1 ||
+                !Array.isArray(backup.products)) {
+                throw new Error('ഇത് സാധുവായ ThreadStock Mini Product Backup File അല്ല.');
+            }
+
+            const validProducts = backup.products.filter((product) =>
+                product && typeof product.productName === 'string' &&
+                product.productName.trim().length > 0 &&
+                (product.barcode === undefined || typeof product.barcode === 'string')
+            );
+            if (validProducts.length !== backup.products.length) {
+                throw new Error('Backup File-ൽ ശരിയായ Product വിവരങ്ങളില്ല. ഒന്നും Restore ചെയ്തിട്ടില്ല.');
+            }
+
+            if (!window.confirm(backup.products.length + ' Products Backup-ൽ ഉണ്ട്. നിലവിലുള്ള Products Delete ചെയ്യുകയോ Overwrite ചെയ്യുകയോ ചെയ്യാതെ പുതിയവ മാത്രം ചേർക്കും. തുടരട്ടേ?')) {
+                showBackupStatus('Restore റദ്ദാക്കി. നിലവിലുള്ള Data മാറ്റിയിട്ടില്ല.');
+                return;
+            }
+
+            const localProducts = await getAllProducts();
+            const localNames = new Set(localProducts.map((product) => product.productName.trim().toLocaleLowerCase()));
+            const localBarcodes = new Map(localProducts.filter((product) => product.barcode)
+                .map((product) => [product.barcode, product.productName]));
+            let added = 0;
+            let alreadyPresent = 0;
+            let conflicts = 0;
+
+            for (const item of validProducts) {
+                const name = item.productName.trim();
+                const barcode = String(item.barcode || '').trim();
+                const normalizedName = name.toLocaleLowerCase();
+
+                if (localNames.has(normalizedName)) {
+                    alreadyPresent++;
+                    continue;
+                }
+                if (barcode && localBarcodes.has(barcode)) {
+                    conflicts++;
+                    continue;
+                }
+
+                try {
+                    await addProduct(name, barcode);
+                    added++;
+                    localNames.add(normalizedName);
+                    if (barcode) localBarcodes.set(barcode, name);
+                } catch (error) {
+                    if (error.message.includes('ഇതിനകം നിലവിലുണ്ട്')) alreadyPresent++;
+                    else conflicts++;
+                }
+            }
+
+            await loadProducts();
+            showBackupStatus('Restore പൂർത്തിയായി. പുതുതായി ചേർത്തത്: ' + added +
+                ' | ഇതിനകം ഉണ്ടായിരുന്നത്: ' + alreadyPresent +
+                ' | Barcode / Data Conflict: ' + conflicts +
+                '. നിലവിലുള്ള Products Delete ചെയ്യുകയോ Overwrite ചെയ്യുകയോ ചെയ്തിട്ടില്ല.', 'success');
+        } catch (error) {
+            showBackupStatus('Restore പരാജയപ്പെട്ടു: ' + error.message, 'error');
+        } finally {
+            restoreBackupButton.disabled = false;
+            restoreBackupFile.value = '';
+        }
+    });
+
     function clearMatchedProduct() {
         currentMatchedProduct = null;
         matchedProductBox.hidden = true;
