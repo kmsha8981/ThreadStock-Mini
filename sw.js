@@ -1,5 +1,5 @@
-/* ThreadStock Mini Service Worker - Test Build 1.3 */
-const CACHE_NAME = 'threadstock-mini-v7';
+/* ThreadStock Mini Service Worker - Test Build 1.4 */
+const CACHE_NAME = 'threadstock-mini-v8';
 const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 const APP_FILES = [
     './', './index.html', './style.css', './app.js', './database.js',
