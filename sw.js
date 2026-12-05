@@ -1,8 +1,9 @@
 /* ThreadStock Mini Service Worker - Test Build 1.2 */
-const CACHE_NAME = 'threadstock-mini-v4';
+const CACHE_NAME = 'threadstock-mini-v5';
 const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 const APP_FILES = [
     './', './index.html', './style.css', './app.js', './database.js',
+    './firebase-config.js', './firebase-auth.js', './firebase-firestore.js',
     './manifest.json', './sw.js', './icon-192.png', './icon-512.png'
 ];
 
@@ -11,8 +12,8 @@ self.addEventListener('install', (event) => {
         caches.open(CACHE_NAME)
             .then(async (cache) => {
                 await cache.addAll(APP_FILES);
-                // Cache the ZXing decoder for offline scanning after the first
-                // successful online installation. Failure must not block the app.
+                // Firebase SDKs are loaded from Google's CDN and require Internet.
+                // The app shell and local files remain cached for offline IndexedDB use.
                 try { await cache.add(ZXING_URL); } catch (error) {
                     console.warn('ZXing library could not be cached yet:', error);
                 }
