@@ -1,5 +1,5 @@
 /* ThreadStock Mini Service Worker - Test Build 1.2 */
-const CACHE_NAME = 'threadstock-mini-v5';
+const CACHE_NAME = 'threadstock-mini-v6';
 const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 const APP_FILES = [
     './', './index.html', './style.css', './app.js', './database.js',
@@ -13,7 +13,7 @@ self.addEventListener('install', (event) => {
             .then(async (cache) => {
                 await cache.addAll(APP_FILES);
                 // Firebase SDKs are loaded from Google's CDN and require Internet.
-                // The app shell and local files remain cached for offline IndexedDB use.
+                // The app shell and IndexedDB remain available offline.
                 try { await cache.add(ZXING_URL); } catch (error) {
                     console.warn('ZXing library could not be cached yet:', error);
                 }
