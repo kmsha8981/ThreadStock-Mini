@@ -266,11 +266,13 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
     showStatus(firestoreStatus, "Firestore പരിശോധിക്കാൻ അംഗീകൃത Google Login ആവശ്യമാണ്.");
     if (syncButton) syncButton.disabled = true;
+    if (downloadButton) downloadButton.disabled = true;
     return;
   }
 
   showStatus(firestoreStatus, "Firestore Connection പരിശോധിക്കുന്നു...");
   if (syncButton) syncButton.disabled = true;
+  if (downloadButton) downloadButton.disabled = true;
 
   try {
     await checkFirestoreConnection(user);
@@ -280,6 +282,7 @@ onAuthStateChanged(auth, async (user) => {
       "success"
     );
     if (syncButton) syncButton.disabled = false;
+    if (downloadButton) downloadButton.disabled = false;
     console.info("ThreadStock Firestore connection: SUCCESS");
   } catch (error) {
     showStatus(
