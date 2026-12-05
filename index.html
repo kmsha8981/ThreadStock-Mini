@@ -20,6 +20,20 @@
             <span class="version-label">Test Build 1.2</span>
         </header>
 
+        <section class="product-section" id="authenticationSection">
+            <h2>Google Account Login</h2>
+            <p id="authStatus" role="status" aria-live="polite">
+                Google Account ഉപയോഗിച്ച് Sign-In ചെയ്യുക.
+            </p>
+            <p id="authUserInfo" hidden></p>
+            <button type="button" id="googleLoginButton">
+                Sign in with Google
+            </button>
+            <button type="button" id="googleLogoutButton" hidden class="button-secondary">
+                Sign Out
+            </button>
+        </section>
+
         <section class="product-section" aria-labelledby="addProductHeading">
             <h2 id="addProductHeading">Add Product</h2>
             <p class="section-note">Product Name തന്നെയാണ് SKU. Barcode നൽകുന്നത് Optional ആണ്.</p>
@@ -96,6 +110,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js" crossorigin="anonymous"></script>
     <script src="database.js"></script>
     <script src="app.js"></script>
+    <script type="module" src="./firebase-auth.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
