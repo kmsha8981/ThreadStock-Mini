@@ -74,6 +74,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    window.refreshProductList = loadProducts;
+
     async function loadSales() {
         try {
             const sales = await getRecentSales();
