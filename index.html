@@ -26,6 +26,9 @@
                 Google Account ഉപയോഗിച്ച് Sign-In ചെയ്യുക.
             </p>
             <p id="authUserInfo" hidden></p>
+            <p id="firestoreStatus" role="status" aria-live="polite">
+                Firestore പരിശോധിക്കാൻ അംഗീകൃത Google Login ആവശ്യമാണ്.
+            </p>
             <button type="button" id="googleLoginButton">
                 Sign in with Google
             </button>
@@ -111,6 +114,7 @@
     <script src="database.js"></script>
     <script src="app.js"></script>
     <script type="module" src="./firebase-auth.js"></script>
+    <script type="module" src="./firebase-firestore.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
