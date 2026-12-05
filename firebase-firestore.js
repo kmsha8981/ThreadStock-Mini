@@ -1,9 +1,9 @@
 /*
  * Texcore V1 - ThreadStock Mini
- * Step 2.8.5 - Firestore connection check
+ * Step 2.8.6 - Local Product Upload to Firestore
  *
- * This module only verifies authorized read access.
- * It does not upload, modify, or synchronize local IndexedDB data.
+ * Uploads IndexedDB Products to Cloud only when the user taps the button.
+ * Local IndexedDB records are never deleted or modified by this module.
  */
 import { auth, db } from "./firebase-config.js";
 import { onAuthStateChanged } from
@@ -14,25 +14,32 @@ import {
   getDoc,
   getDocs,
   limit,
-  query
+  query,
+  setDoc,
+  where
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 export const BUSINESS_ID = "THREADSTOCK001";
+const APPROVED_UID = "moPlycN8l3ZhtptYf99Ng0bac4W2";
 
 export const businessRef = doc(db, "businesses", BUSINESS_ID);
-export const memberRef = doc(
-  db, "businesses", BUSINESS_ID, "members", "moPlycN8l3ZhtptYf99Ng0bac4W2"
-);
-export const productsRef = collection(
-  db, "businesses", BUSINESS_ID, "products"
-);
-export const salesRef = collection(
-  db, "businesses", BUSINESS_ID, "sales"
-);
+export const memberRef = doc(db, "businesses", BUSINESS_ID, "members", APPROVED_UID);
+export const productsRef = collection(db, "businesses", BUSINESS_ID, "products");
+export const salesRef = collection(db, "businesses", BUSINESS_ID, "sales");
+
+const firestoreStatus = document.getElementById("firestoreStatus");
+const syncButton = document.getElementById("uploadProductsButton");
+const syncStatus = document.getElementById("productSyncStatus");
+
+function showStatus(element, message, type = "info") {
+  if (!element) return;
+  element.textContent = message;
+  element.dataset.type = type;
+}
 
 export async function checkFirestoreConnection(user = auth.currentUser) {
   if (!user) throw new Error("ആദ്യം അംഗീകൃത Google Account ഉപയോഗിച്ച് Login ചെയ്യുക.");
-  if (user.uid !== "moPlycN8l3ZhtptYf99Ng0bac4W2") {
+  if (user.uid !== APPROVED_UID) {
     throw new Error("ഈ Google Account-ന് ThreadStock Mini access അനുവദിച്ചിട്ടില്ല.");
   }
 
@@ -41,10 +48,7 @@ export async function checkFirestoreConnection(user = auth.currentUser) {
     throw new Error("Business Member അംഗീകാരം ലഭിച്ചിട്ടില്ല. Firestore Member Document പരിശോധിക്കുക.");
   }
 
-  // A one-document read verifies that the authenticated user can read
-  // the protected Products collection. No data is written.
   const productsSnapshot = await getDocs(query(productsRef, limit(1)));
-
   return {
     success: true,
     businessId: BUSINESS_ID,
@@ -53,33 +57,134 @@ export async function checkFirestoreConnection(user = auth.currentUser) {
   };
 }
 
-const statusElement = document.getElementById("firestoreStatus");
+function productDocumentId(productName) {
+  // Encodes slashes and special characters so the name can safely be a document ID.
+  return encodeURIComponent(String(productName).trim());
+}
 
-function showFirestoreStatus(message, type = "info") {
-  if (!statusElement) return;
-  statusElement.textContent = message;
-  statusElement.dataset.type = type;
+export async function uploadLocalProductsToCloud() {
+  const user = auth.currentUser;
+  await checkFirestoreConnection(user);
+
+  if (typeof getAllProducts !== "function") {
+    throw new Error("Local IndexedDB Product List ലഭ്യമല്ല. Page Refresh ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.");
+  }
+
+  const localProducts = await getAllProducts();
+  if (!localProducts.length) {
+    return { total: 0, uploaded: 0, alreadyPresent: 0, conflicts: 0 };
+  }
+
+  let uploaded = 0;
+  let alreadyPresent = 0;
+  let conflicts = 0;
+  const errors = [];
+
+  for (const product of localProducts) {
+    const name = String(product.productName || "").trim();
+    const barcode = String(product.barcode || "").trim();
+
+    if (!name) {
+      conflicts++;
+      errors.push("Product Name ഇല്ലാത്ത ഒരു റെക്കോർഡ് ഒഴിവാക്കി.");
+      continue;
+    }
+
+    const productRef = doc(productsRef, productDocumentId(name));
+
+    try {
+      const existingProduct = await getDoc(productRef);
+      if (existingProduct.exists()) {
+        const cloudData = existingProduct.data();
+        const cloudBarcode = String(cloudData.barcode || "").trim();
+
+        if (String(cloudData.productName || "").trim() === name && cloudBarcode === barcode) {
+          alreadyPresent++;
+        } else {
+          conflicts++;
+          errors.push(name + ": Cloud-ൽ ഇതേ പേരിൽ വ്യത്യസ്ത വിവരങ്ങളുണ്ട്.");
+        }
+        continue;
+      }
+
+      if (barcode) {
+        const barcodeQuery = query(productsRef, where("barcode", "==", barcode), limit(1));
+        const barcodeMatches = await getDocs(barcodeQuery);
+        const otherProduct = barcodeMatches.docs.find((item) => item.id !== productRef.id);
+        if (otherProduct) {
+          conflicts++;
+          errors.push(name + ": ഈ Barcode മറ്റൊരു Cloud Product ഉപയോഗിക്കുന്നു.");
+          continue;
+        }
+      }
+
+      const cloudProduct = {
+        productName: name,
+        sku: name
+      };
+      if (barcode) cloudProduct.barcode = barcode;
+
+      await setDoc(productRef, cloudProduct);
+      uploaded++;
+    } catch (error) {
+      conflicts++;
+      errors.push(name + ": " + (error.message || error.code || "Upload പരാജയപ്പെട്ടു"));
+    }
+  }
+
+  return { total: localProducts.length, uploaded, alreadyPresent, conflicts, errors };
+}
+
+if (syncButton) {
+  syncButton.disabled = true;
+  syncButton.addEventListener("click", async () => {
+    syncButton.disabled = true;
+    showStatus(syncStatus, "Local Products Cloud-ലേക്ക് Upload ചെയ്യുന്നു...");
+    try {
+      const result = await uploadLocalProductsToCloud();
+      const summary = "ആകെ " + result.total + " | പുതിയ Upload " + result.uploaded +
+        " | മുമ്പേ ഉണ്ടായിരുന്നത് " + result.alreadyPresent +
+        " | Conflict " + result.conflicts;
+      showStatus(syncStatus, summary, result.conflicts ? "warning" : "success");
+      if (result.errors?.length) {
+        console.warn("Product upload conflicts:", result.errors);
+        showStatus(syncStatus, summary + " — വിശദാംശങ്ങൾ Console-ൽ ലഭ്യമാണ്.", "warning");
+      }
+      console.info("ThreadStock Product Upload Result:", result);
+    } catch (error) {
+      showStatus(syncStatus, "Upload പരാജയപ്പെട്ടു: " + (error.message || error.code || "Unknown error"), "error");
+      console.error("ThreadStock Product Upload failed:", error);
+    } finally {
+      syncButton.disabled = !auth.currentUser;
+    }
+  });
 }
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    showFirestoreStatus("Firestore പരിശോധിക്കാൻ അംഗീകൃത Google Login ആവശ്യമാണ്.");
+    showStatus(firestoreStatus, "Firestore പരിശോധിക്കാൻ അംഗീകൃത Google Login ആവശ്യമാണ്.");
+    if (syncButton) syncButton.disabled = true;
     return;
   }
 
-  showFirestoreStatus("Firestore Connection പരിശോധിക്കുന്നു...");
+  showStatus(firestoreStatus, "Firestore Connection പരിശോധിക്കുന്നു...");
+  if (syncButton) syncButton.disabled = true;
+
   try {
     await checkFirestoreConnection(user);
-    showFirestoreStatus(
-      "Firestore Connection വിജയിച്ചു. Products വായിക്കാനുള്ള അനുമതിയും ശരിയാണ്.",
+    showStatus(
+      firestoreStatus,
+      "Firestore Connection വിജയിച്ചു. Products വായിക്കാനും Upload ചെയ്യാനും അനുമതിയുണ്ട്.",
       "success"
     );
+    if (syncButton) syncButton.disabled = false;
     console.info("ThreadStock Firestore connection: SUCCESS");
   } catch (error) {
-    console.error("ThreadStock Firestore connection failed:", error);
-    showFirestoreStatus(
+    showStatus(
+      firestoreStatus,
       "Firestore Connection പരാജയപ്പെട്ടു: " + (error.message || error.code || "Unknown error"),
       "error"
     );
+    console.error("ThreadStock Firestore connection failed:", error);
   }
 });
