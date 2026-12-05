@@ -67,6 +67,17 @@
             <div id="message" class="message" role="status" aria-live="polite" hidden></div>
         </section>
 
+        <section class="product-section" aria-labelledby="backupHeading">
+            <h2 id="backupHeading">Product Backup & Restore</h2>
+            <p class="section-note">Products മാത്രം Backup ചെയ്യുന്നു. Sale Test Entries ഇതിൽ ഉൾപ്പെടില്ല.</p>
+            <div class="backup-actions">
+                <button type="button" id="exportProductsBackupButton" class="button-secondary">Export Product Backup</button>
+                <button type="button" id="restoreProductsBackupButton" class="button-muted">Restore Product Backup</button>
+            </div>
+            <input type="file" id="restoreProductsBackupFile" accept=".json,application/json" hidden>
+            <p id="productBackupStatus" class="field-help" role="status" aria-live="polite">Backup File Tablet-ൽ Save ചെയ്ത് പിന്നീട് Google Drive-ലേക്ക് Upload ചെയ്യാം.</p>
+        </section>
+
         <section class="product-section" aria-labelledby="saleHeading">
             <h2 id="saleHeading">Barcode Sale Test</h2>
             <p class="section-note">Android Tablet Front Camera ഉപയോഗിച്ച് Code 128 Barcode Scan ചെയ്യുക.</p>
