@@ -270,15 +270,19 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
+  // Enable controls for the sole approved UID immediately.
+  // Each click still re-checks membership and Firestore permissions before any data operation.
+  const isApprovedUser = user.uid === APPROVED_UID;
+  if (syncButton) syncButton.disabled = !isApprovedUser;
+  if (downloadButton) downloadButton.disabled = !isApprovedUser;
+
   showStatus(firestoreStatus, "Firestore Connection പരിശോധിക്കുന്നു...");
-  if (syncButton) syncButton.disabled = true;
-  if (downloadButton) downloadButton.disabled = true;
 
   try {
     await checkFirestoreConnection(user);
     showStatus(
       firestoreStatus,
-      "Firestore Connection വിജയിച്ചു. Products വായിക്കാനും Upload ചെയ്യാനും അനുമതിയുണ്ട്.",
+      "Firestore Connection വിജയിച്ചു. Products വായിക്കാനും Upload / Download ചെയ്യാനും അനുമതിയുണ്ട്.",
       "success"
     );
     if (syncButton) syncButton.disabled = false;
